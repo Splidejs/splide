@@ -6,7 +6,7 @@ function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _d
  * Splide.js
  * Version  : 4.1.4
  * License  : MIT
- * Copyright: 2022 Naotoshi Fujita
+ * Copyright: 2026 Naotoshi Fujita
  */
 (function (global, factory) {
   typeof exports === 'object' && typeof module !== 'undefined' ? module.exports = factory() : typeof define === 'function' && define.amd ? define(factory) : (global = typeof globalThis !== 'undefined' ? globalThis : global || self, global.Splide = factory());
@@ -1905,6 +1905,10 @@ function _createClass(Constructor, protoProps, staticProps) { if (protoProps) _d
       if (autoplay) {
         listen();
         toggle && setAttribute(toggle, ARIA_CONTROLS, Elements.track.id);
+
+        var _Slide = Components2.Slides.getAt(Splide2.index);
+
+        interval.set(_Slide && +getAttribute(_Slide.slide, INTERVAL_DATA_ATTRIBUTE) || options.interval);
         stopped || play();
         update();
       }
