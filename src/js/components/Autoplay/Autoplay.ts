@@ -67,6 +67,8 @@ export function Autoplay( Splide: Splide, Components: Components, options: Optio
     if ( autoplay ) {
       listen();
       toggle && setAttribute( toggle, ARIA_CONTROLS, Elements.track.id );
+      const Slide = Components.Slides.getAt( Splide.index );
+      interval.set( Slide && +getAttribute( Slide.slide, INTERVAL_DATA_ATTRIBUTE ) || options.interval );
       stopped || play();
       update();
     }
