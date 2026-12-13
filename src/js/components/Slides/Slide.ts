@@ -101,6 +101,11 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
   let destroyed: boolean;
 
   /**
+   * Stores original tabindex values while focusable descendants are hidden.
+   */
+  const tabIndexes: Array<[ Element, string | null ]> = [];
+
+  /**
    * Called when the component is mounted.
    */
   function mount( this: SlideComponent ): void {
@@ -136,6 +141,7 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
     event.destroy();
     removeClass( slide, STATUS_CLASSES );
     removeAttribute( slide, ALL_ATTRIBUTES );
+    restoreTabIndexes();
     setAttribute( slide, 'style', styles );
     setAttribute( slide, ARIA_LABEL, label || '' );
   }
@@ -204,7 +210,17 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
       setAttribute( slide, ARIA_HIDDEN, hidden || '' );
     }
 
-    setAttribute( queryAll( slide, options.focusableNodes || '' ), TAB_INDEX, hidden ? -1 : '' );
+    if ( hidden ) {
+      queryAll( slide, options.focusableNodes || '' ).forEach( elm => {
+        if ( ! tabIndexes.some( ( [ node ] ) => node === elm ) ) {
+          tabIndexes.push( [ elm, getAttribute( elm, TAB_INDEX ) ] );
+        }
+
+        setAttribute( elm, TAB_INDEX, -1 );
+      } );
+    } else {
+      restoreTabIndexes();
+    }
 
     if ( slideFocus ) {
       setAttribute( slide, TAB_INDEX, hidden ? -1 : 0 );
@@ -219,6 +235,17 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
       const Slide = Components.Slides.getAt( Splide.index );
       Slide && focus( Slide.slide );
     }
+  }
+
+  /**
+   * Restores the original tabindex attributes of focusable descendants.
+   */
+  function restoreTabIndexes(): void {
+    tabIndexes.forEach( ( [ elm, value ] ) => {
+      value === null ? removeAttribute( elm, TAB_INDEX ) : elm.setAttribute( TAB_INDEX, value );
+    } );
+
+    tabIndexes.length = 0;
   }
 
   /**
