@@ -193,6 +193,42 @@ describe( 'Slide', () => {
     expect( button.tabIndex ).toBe( 0 );
   } );
 
+  test( 'restores descendant tabindex attributes when the slider is destroyed and remounted.', () => {
+    const splide = init( { speed: 0 }, { mount: false } );
+    const slide = document.querySelectorAll( `.${ CLASS_SLIDE }` )[ 1 ];
+    const link = document.createElement( 'a' );
+    const button = document.createElement( 'button' );
+    const input = document.createElement( 'input' );
+
+    link.href = '#';
+    button.setAttribute( 'tabindex', '2' );
+    input.setAttribute( 'tabindex', '-1' );
+    slide.appendChild( link );
+    slide.appendChild( button );
+    slide.appendChild( input );
+
+    splide.mount();
+    expect( link.getAttribute( 'tabindex' ) ).toBe( '-1' );
+    expect( button.getAttribute( 'tabindex' ) ).toBe( '-1' );
+
+    splide.destroy( false );
+    expect( link.getAttribute( 'tabindex' ) ).toBeNull();
+    expect( button.getAttribute( 'tabindex' ) ).toBe( '2' );
+    expect( input.getAttribute( 'tabindex' ) ).toBe( '-1' );
+
+    splide.mount();
+    expect( link.getAttribute( 'tabindex' ) ).toBe( '-1' );
+    splide.go( 1 );
+    expect( link.getAttribute( 'tabindex' ) ).toBeNull();
+    expect( button.getAttribute( 'tabindex' ) ).toBe( '2' );
+    expect( input.getAttribute( 'tabindex' ) ).toBe( '-1' );
+    splide.go( 0 );
+    splide.destroy();
+    expect( link.getAttribute( 'tabindex' ) ).toBeNull();
+    expect( button.getAttribute( 'tabindex' ) ).toBe( '2' );
+    expect( input.getAttribute( 'tabindex' ) ).toBe( '-1' );
+  } );
+
   test( 'can emit an event when the slide gets hidden.', () => {
     const splide = init( { speed: 0, perPage: 2 } );
     const { Slides } = splide.Components;
