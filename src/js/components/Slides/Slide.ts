@@ -101,6 +101,11 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
   let destroyed: boolean;
 
   /**
+   * Indicates whether this slide temporarily made the carousel root focusable.
+   */
+  let rootTabIndexAdded: boolean;
+
+  /**
    * Called when the component is mounted.
    */
   function mount( this: SlideComponent ): void {
@@ -133,6 +138,7 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
    */
   function destroy(): void {
     destroyed = true;
+    restoreRootTabIndex();
     event.destroy();
     removeClass( slide, STATUS_CLASSES );
     removeAttribute( slide, ALL_ATTRIBUTES );
@@ -201,6 +207,32 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
     const hidden = ! visible && ( ! isActive() || isClone );
 
     if ( ! Splide.state.is( [ MOVING, SCROLLING ] ) ) {
+      if ( hidden && slide.contains( document.activeElement ) ) {
+        if ( document.activeElement === slide ) {
+          const Slide = Components.Slides.getAt( Splide.index );
+
+          if ( Slide && Slide.slide !== slide ) {
+            removeAttribute( Slide.slide, ARIA_HIDDEN );
+            focus( Slide.slide );
+          }
+        }
+
+        if ( slide.contains( document.activeElement ) ) {
+          // Keep focus within the carousel without adding a permanent tab stop.
+          if ( getAttribute( root, TAB_INDEX ) === null ) {
+            rootTabIndexAdded = true;
+            setAttribute( root, TAB_INDEX, -1 );
+            bind( root, 'blur', restoreRootTabIndex );
+          }
+
+          focus( root );
+
+          if ( document.activeElement !== root ) {
+            restoreRootTabIndex();
+          }
+        }
+      }
+
       setAttribute( slide, ARIA_HIDDEN, hidden || '' );
     }
 
@@ -218,6 +250,17 @@ export function Slide( Splide: Splide, index: number, slideIndex: number, slide:
     if ( ! visible && document.activeElement === slide ) {
       const Slide = Components.Slides.getAt( Splide.index );
       Slide && focus( Slide.slide );
+    }
+  }
+
+  /**
+   * Restores the root's original tabindex when it loses focus or the slide is destroyed.
+   */
+  function restoreRootTabIndex(): void {
+    if ( rootTabIndexAdded ) {
+      rootTabIndexAdded = false;
+      event.unbind( root, 'blur', restoreRootTabIndex );
+      getAttribute( root, TAB_INDEX ) === '-1' && removeAttribute( root, TAB_INDEX );
     }
   }
 

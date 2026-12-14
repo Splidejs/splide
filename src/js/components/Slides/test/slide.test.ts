@@ -193,6 +193,68 @@ describe( 'Slide', () => {
     expect( button.tabIndex ).toBe( 0 );
   } );
 
+  test( 'moves focus out of a hidden slide before setting aria-hidden.', () => {
+    const splide = init( { speed: 0 }, { mount: false } );
+    const link = document.createElement( 'a' );
+    link.href = '#';
+    document.querySelector( `.${ CLASS_SLIDE }` ).appendChild( link );
+    splide.mount();
+
+    link.focus();
+    expect( document.activeElement ).toBe( link );
+    splide.go( 1 );
+
+    expect( document.activeElement ).toBe( splide.root );
+    expect( splide.root.getAttribute( 'tabindex' ) ).toBe( '-1' );
+    expect( link.parentElement.getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+    splide.root.blur();
+    expect( splide.root.getAttribute( 'tabindex' ) ).toBeNull();
+  } );
+
+  test( 'preserves an existing root tabindex when moving focus out of a hidden slide.', () => {
+    const splide = init( { speed: 0 }, { mount: false } );
+    const button = document.createElement( 'button' );
+    document.querySelector( `.${ CLASS_SLIDE }` ).appendChild( button );
+    splide.root.setAttribute( 'tabindex', '0' );
+    splide.mount();
+    button.focus();
+    splide.go( 1 );
+    expect( document.activeElement ).toBe( splide.root );
+    splide.root.blur();
+    expect( splide.root.getAttribute( 'tabindex' ) ).toBe( '0' );
+  } );
+
+  test( 'removes the temporary root tabindex on destruction.', () => {
+    const splide = init( { speed: 0 }, { mount: false } );
+    const button = document.createElement( 'button' );
+    document.querySelector( `.${ CLASS_SLIDE }` ).appendChild( button );
+    splide.mount();
+    button.focus();
+    splide.go( 1 );
+    expect( splide.root.getAttribute( 'tabindex' ) ).toBe( '-1' );
+    splide.destroy( false );
+    expect( splide.root.getAttribute( 'tabindex' ) ).toBeNull();
+  } );
+
+  test( 'moves focus from a focused slide to the active slide before hiding it.', () => {
+    const splide = init( { speed: 0, slideFocus: true } );
+    const { Slides } = splide.Components;
+    Slides.getAt( 0 ).slide.focus();
+    splide.go( 1 );
+    expect( document.activeElement ).toBe( Slides.getAt( 1 ).slide );
+    expect( Slides.getAt( 0 ).slide.getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+  } );
+
+  test( 'preserves focus on a slide that remains visible.', () => {
+    const splide = init( { speed: 0, perPage: 2 }, { mount: false } );
+    const button = document.createElement( 'button' );
+    document.querySelectorAll( `.${ CLASS_SLIDE }` )[ 1 ].appendChild( button );
+    splide.mount();
+    button.focus();
+    splide.go( 1 );
+    expect( document.activeElement ).toBe( button );
+  } );
+
   test( 'can emit an event when the slide gets hidden.', () => {
     const splide = init( { speed: 0, perPage: 2 } );
     const { Slides } = splide.Components;
